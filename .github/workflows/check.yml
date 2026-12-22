@@ -1,0 +1,23 @@
+name: Check Shellstead release
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify signed package and assemble download site
+        run: python verify.py
+      - name: Test game and updater
+        shell: pwsh
+        run: |
+          $exe = Resolve-Path public/downloads/Shellstead.exe
+          foreach ($arguments in @('--test','--verify public/downloads/release.txt public/downloads/Shellstead.exe')) {
+            $proc = Start-Process $exe -ArgumentList $arguments -Wait -PassThru
+            if ($proc.ExitCode -ne 0) { throw "Shellstead test failed ($($proc.ExitCode))" }
+          }
